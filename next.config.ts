@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Authentication and the home page read per-request cookies and database data.
+  cacheComponents: false,
   turbopack: {
     rules: {
       "*.css": {
