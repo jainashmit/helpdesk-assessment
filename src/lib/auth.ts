@@ -1,7 +1,7 @@
 import { type User, UserRole } from "@prisma/client";
 
 import { auth0 } from "@/lib/auth0";
-import { db } from "@/lib/db";
+import { db, isTransientDatabaseError, withDatabaseRetry } from "@/lib/db";
 import { ApiError, forbiddenError, unauthenticatedError } from "@/lib/errors";
 
 export async function getCurrentUser(): Promise<User | null> {
@@ -23,23 +23,31 @@ export async function getCurrentUser(): Promise<User | null> {
     );
   }
 
-  const name = auth0User.name?.trim() || email;
+  const name = email.split("@")[0]?.trim() || email;
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const initialRole =
     adminEmail && email.trim().toLowerCase() === adminEmail
       ? UserRole.ADMIN
       : UserRole.EMPLOYEE;
 
-  const user = await db.user.upsert({
-    where: { auth0Id },
-    update: { name },
-    create: {
-      auth0Id,
-      email,
-      name,
-      role: initialRole,
-    },
-  });
+  let user: User;
+  try {
+    user = await withDatabaseRetry(() => db.user.upsert({
+      where: { auth0Id },
+      update: { name },
+      create: {
+        auth0Id,
+        email,
+        name,
+        role: initialRole,
+      },
+    }));
+  } catch (error) {
+    if (isTransientDatabaseError(error)) {
+      throw new ApiError(503, "DATABASE_UNAVAILABLE", "The database is temporarily unavailable. Please try again in a moment.");
+    }
+    throw error;
+  }
 
   if (!user.isActive) {
     throw new ApiError(403, "USER_INACTIVE", "Your helpdesk account is inactive.");

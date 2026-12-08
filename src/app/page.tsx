@@ -1,6 +1,7 @@
 import ThemeToggle from "@/components/ThemeToggle";
 import { getCurrentUser } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
+import { redirect } from "next/navigation";
 
 export default async function Home() {
   let user = null;
@@ -14,6 +15,10 @@ export default async function Home() {
     } else {
       throw error;
     }
+  }
+
+  if (user) {
+    redirect("/dashboard");
   }
 
   return (
@@ -45,21 +50,6 @@ export default async function Home() {
               </p>
               <a
                 className="mt-4 inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-background"
-                href="/auth/logout"
-              >
-                Log out
-              </a>
-            </div>
-          ) : user ? (
-            <div className="mt-7 flex flex-col gap-4 rounded-md border border-border bg-background p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="font-medium text-foreground">Welcome, {user.name}</p>
-                <span className="mt-2 inline-flex rounded-full bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent">
-                  {user.role}
-                </span>
-              </div>
-              <a
-                className="inline-flex justify-center rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface"
                 href="/auth/logout"
               >
                 Log out

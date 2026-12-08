@@ -4,28 +4,28 @@
 
 :root {
   color-scheme: light;
-  --background: #edf2f7;
-  --surface: #f9fbfd;
-  --border: #d4dde7;
-  --foreground: #1d2a3a;
-  --muted: #68788d;
-  --accent: #466d9e;
-  --success: #3f7d5b;
-  --warning: #a46f24;
-  --danger: #b45353;
+  --background: #f3f4f6;
+  --surface: #ffffff;
+  --border: #d5d8dd;
+  --foreground: #20242a;
+  --muted: #69717d;
+  --accent: #3f6f9f;
+  --success: #397553;
+  --warning: #9a6718;
+  --danger: #b04444;
 }
 
 html.dark {
   color-scheme: dark;
-  --background: #101821;
-  --surface: #182331;
-  --border: #344454;
-  --foreground: #e8eef5;
-  --muted: #a8b6c6;
-  --accent: #8db2dc;
-  --success: #7db394;
-  --warning: #d3a45c;
-  --danger: #df8585;
+  --background: #090909;
+  --surface: #151515;
+  --border: #303030;
+  --foreground: #f4f4f5;
+  --muted: #a1a1aa;
+  --accent: #8db8ee;
+  --success: #77c58e;
+  --warning: #e3b566;
+  --danger: #ef8d8d;
 }
 
 @theme inline {

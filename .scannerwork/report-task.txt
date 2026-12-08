@@ -1,0 +1,6 @@
+organization=jainashmit
+projectKey=jainashmit_helpdesk-assessment
+serverUrl=https://sonarcloud.io
+dashboardUrl=https://sonarcloud.io/dashboard?id=jainashmit_helpdesk-assessment
+ceTaskId=AaJXXkCBjtSoMNVImdbs
+ceTaskUrl=https://sonarcloud.io/api/ce/task?id=AaJXXkCBjtSoMNVImdbs

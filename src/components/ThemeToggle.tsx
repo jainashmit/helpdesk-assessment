@@ -77,19 +77,6 @@ function CheckIcon() {
   );
 }
 
-function ChevronIcon({ open }: { open: boolean }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className={`size-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-      fill="none"
-      viewBox="0 0 24 24"
-    >
-      <path d="m6.5 9 5.5 5.5L17.5 9" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" />
-    </svg>
-  );
-}
-
 const themeDetails: Record<Theme, { description: string; icon: React.ReactNode; label: string }> = {
   light: { description: "Bright and calm", icon: <SunIcon />, label: "Light" },
   dark: { description: "Low-light workspace", icon: <MoonIcon />, label: "Dark" },
@@ -154,18 +141,16 @@ export default function ThemeToggle() {
         aria-expanded={isOpen}
         aria-haspopup="menu"
         aria-label="Choose theme"
-        className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium text-foreground shadow-sm transition-colors hover:border-accent/50 hover:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/30"
+        className="inline-flex size-10 items-center justify-center rounded-md border border-border bg-background text-foreground shadow-sm transition-colors hover:border-accent/50 hover:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/30"
         onClick={() => setIsOpen((open) => !open)}
         type="button"
       >
-        <span className="text-accent">{selectedTheme.icon}</span>
-        <span>{selectedTheme.label}</span>
-        <ChevronIcon open={isOpen} />
+        <span className="text-accent" title={selectedTheme.label}>{selectedTheme.icon}</span>
       </button>
 
       <div
         aria-hidden={!isOpen}
-        className={`absolute right-0 z-20 mt-2 w-56 origin-top-right rounded-lg border border-border bg-surface p-1.5 shadow-lg transition-all duration-200 ${
+        className={`absolute right-0 z-20 mt-2 flex w-fit origin-top-right gap-1 rounded-md border border-border bg-surface p-1.5 shadow-lg transition-all duration-200 ${
           isOpen
             ? "visible translate-y-0 scale-100 opacity-100"
             : "pointer-events-none invisible -translate-y-1 scale-95 opacity-0"
@@ -179,7 +164,8 @@ export default function ThemeToggle() {
           return (
             <button
               aria-checked={isSelected}
-              className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${
+              aria-label={`${item.label} theme`}
+              className={`flex size-10 items-center justify-center rounded-md transition-colors ${
                 isSelected
                   ? "bg-accent/10 text-accent"
                   : "text-foreground hover:bg-background"
@@ -189,11 +175,7 @@ export default function ThemeToggle() {
               role="menuitemradio"
               type="button"
             >
-              <span className="shrink-0">{item.icon}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">{item.label}</span>
-                <span className="mt-0.5 block text-xs text-muted">{item.description}</span>
-              </span>
+              <span className="shrink-0" title={item.description}>{item.icon}</span>
               {isSelected ? <CheckIcon /> : null}
             </button>
           );

@@ -1,4 +1,4 @@
-import { TicketStatus, UserRole, type Prisma, type Ticket, type User } from "@prisma/client";
+import { Prisma, TicketStatus, UserRole, type Ticket, type User } from "@prisma/client";
 
 export const PERMISSION_TABLE = [
   {
@@ -77,4 +77,18 @@ export function ticketVisibilityWhere(user: User): Prisma.TicketWhereInput {
   return {
     OR: [{ assignedToId: user.id }, { assignedToId: null }],
   };
+}
+
+// This is the SQL equivalent of ticketVisibilityWhere, used only for the
+// database-side average duration expression in the dashboard service.
+export function ticketVisibilitySql(user: Pick<User, "id" | "role">) {
+  if (user.role === UserRole.ADMIN || user.role === UserRole.MANAGER) {
+    return Prisma.sql`TRUE`;
+  }
+
+  if (user.role === UserRole.EMPLOYEE) {
+    return Prisma.sql`"createdById" = ${user.id}`;
+  }
+
+  return Prisma.sql`("assignedToId" = ${user.id} OR "assignedToId" IS NULL)`;
 }

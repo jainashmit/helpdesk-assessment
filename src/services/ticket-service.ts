@@ -23,7 +23,11 @@ import { findUserById } from "@/data/user-repository";
 import { canAssignTickets, canEditTicket, canViewTicket, ticketVisibilityWhere } from "@/lib/permissions";
 import { conflictError, forbiddenError, notFoundError, validationError } from "@/lib/errors";
 import { overdueTicketWhere, isTicketOverdue } from "@/lib/overdue";
-import { canPerformStatusTransition, getStatusTransition } from "@/lib/workflow";
+import {
+  canPerformStatusTransition,
+  getStatusTransition,
+  getStatusTransitionRequirementError,
+} from "@/lib/workflow";
 import {
   assignTicketSchema,
   createTicketSchema,
@@ -244,14 +248,14 @@ export async function transitionTicketService(user: User, id: string, input: Sta
     throw forbiddenError("Your role or ticket assignment does not allow this status change.");
   }
 
-  if (transition.requiresResolutionSummary && !input.resolutionSummary) {
+  const requirementError = getStatusTransitionRequirementError(transition, input);
+  if (requirementError) {
     throw validationError({
-      issues: [{ code: "required", message: "Resolution summary is required to resolve a ticket.", path: ["resolutionSummary"] }],
-    });
-  }
-  if (transition.requiresComment && !input.comment) {
-    throw validationError({
-      issues: [{ code: "required", message: "A comment is required to reopen a ticket.", path: ["comment"] }],
+      issues: [{
+        code: "required",
+        message: requirementError,
+        path: [transition.requiresResolutionSummary ? "resolutionSummary" : "comment"],
+      }],
     });
   }
 
