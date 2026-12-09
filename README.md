@@ -43,7 +43,8 @@ Read the request flow and diagrams in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.m
 
 ## Prerequisites
 
-- Node.js 22.12 or newer. The current @sonar/scan package requires this version. Node.js 24 works too.
+- Node.js 20.19 or newer to run the application.
+- Node.js 22.12 or newer only when running the SonarQube scan; Node.js 24 works too.
 - npm.
 - A PostgreSQL database. [Neon](https://neon.tech) is a suitable hosted option.
 - An Auth0 account with permission to create a Regular Web Application and users.
@@ -55,9 +56,10 @@ Replace <repository-url> with the repository URL supplied for the assessment:
 
 ~~~bash
 git clone <repository-url>
-cd helpdesk-assessment
 npm install
 ~~~
+
+Open a terminal in the cloned folder before running the remaining commands.
 
 Create the local environment file.
 
@@ -73,12 +75,25 @@ macOS or Linux:
 cp .env.example .env
 ~~~
 
-Open .env and replace every placeholder with your own local value. Then create the database schema and starter categories:
+Open .env and replace every placeholder with your own local value.
+
+### Create the database (Neon)
+
+1. Create a project in [Neon](https://neon.tech).
+2. Click **Connect**.
+3. Turn **Connection pooling** **OFF**.
+4. Make sure the database password is visible, then copy the connection string.
+5. Put that connection string in DATABASE_URL in .env.
+6. At the end of the connection string, use sslmode=verify-full. If Neon supplied sslmode=require, replace it with sslmode=verify-full to avoid the Node SSL warning.
+
+For local runs, use the direct Neon connection string. The host must not contain -pooler.
+
+Then create the database schema and starter categories:
 
 ~~~bash
 npx prisma validate
 npx prisma generate
-npx prisma migrate dev
+npx prisma migrate deploy
 npm run db:seed
 ~~~
 
@@ -147,18 +162,6 @@ The application uses Auth0 Universal Login through the official server-side SDK.
 
 Auth0 compares callback URLs exactly. The protocol, port, path, and trailing slash must match.
 
-### Deployed Auth0 URLs
-
-If the deployed application URL is https://your-helpdesk.vercel.app, add these values to the same Application URIs fields:
-
-| Auth0 field | Deployed value |
-| --- | --- |
-| Allowed Callback URLs | https://your-helpdesk.vercel.app/auth/callback |
-| Allowed Logout URLs | https://your-helpdesk.vercel.app |
-| Allowed Web Origins | https://your-helpdesk.vercel.app |
-
-For a custom domain, use that exact domain instead. Set APP_BASE_URL to the same deployed origin without a trailing slash. You may keep both local and deployed URLs in Auth0 while developing.
-
 ### Generate AUTH0_SECRET
 
 Use a different generated value for each environment. Do not use the placeholder from .env.example.
@@ -194,18 +197,22 @@ Copy the printed value into AUTH0_SECRET.
 
 ## User accounts and demo users
 
-Self sign-up is disabled on purpose. This application has no public registration route. An administrator creates accounts directly in Auth0:
+The app has no registration page. Users are created in the Auth0 dashboard. If desired, self sign-up can also be disabled in Auth0 under **Authentication → Database → Username-Password-Authentication → Settings**.
 
-1. Open the Auth0 Dashboard.
-2. Choose User Management in the left navigation.
-3. Choose Users.
-4. Click Create User.
-5. Select the configured database connection, enter the user's email and a password, and create the user.
-6. Repeat for each reviewer or demo account.
+Each user must log in once before they appear in /admin/users. Only after that first login can the administrator set the user's application role.
 
-On first login, the application creates a local database user as EMPLOYEE. The user whose email exactly matches ADMIN_EMAIL is created as ADMIN. After the administrator signs in, open /admin/users and change the other local roles. Existing local roles are not replaced on every login.
+### Reviewer test-user steps
 
-Example demo account plan; these are email examples only and intentionally contain no passwords:
+1. Set ADMIN_EMAIL in .env to your own email.
+2. In Auth0, open **User Management → Users → Create User**, create that user, and log in. The first login creates the app user as ADMIN.
+3. Create three more Auth0 users, for example an agent, manager, and employee.
+4. Log each of the three users in once, using a private window for each account.
+5. Log in as the admin, open /admin/users, and assign the AGENT, MANAGER, and EMPLOYEE roles.
+6. Restart nothing. The roles apply on the next request.
+
+For every other first login, the application creates a local database user as EMPLOYEE. The user whose email exactly matches ADMIN_EMAIL is created as ADMIN. Existing local roles are not replaced on every login.
+
+These are example email addresses the reviewer should create themselves; no passwords are documented here:
 
 | Example email | Application role |
 | --- | --- |
@@ -213,8 +220,6 @@ Example demo account plan; these are email examples only and intentionally conta
 | agent@example.com | AGENT |
 | manager@example.com | MANAGER |
 | employee@example.com | EMPLOYEE |
-
-Use real accounts and passwords supplied separately by the author or assessment administrator.
 
 ## Roles and permissions
 
@@ -293,48 +298,9 @@ npm run sonar
 
 The scanner configuration is in [sonar-project.properties](sonar-project.properties), and the evidence-summary template is [docs/SONARQUBE.md](docs/SONARQUBE.md). The token is not written to a file by these commands.
 
-## Deployment to Vercel
+## Deployment
 
-1. Push the repository to the Git provider used by Vercel.
-2. In Vercel, choose Add New Project, import the repository, and keep the detected Next.js settings.
-3. Add the production environment variables listed below in Project Settings, Environment Variables.
-4. Set APP_BASE_URL to the final Vercel URL or custom domain, such as https://your-helpdesk.vercel.app.
-5. Add the deployed Auth0 callback, logout, and web-origin URLs listed in the Auth0 section.
-6. Deploy the project. Vercel runs npm run build.
-
-Production environment variables:
-
-- DATABASE_URL
-- NODE_ENV=production or the Vercel-provided production value
-- AUTH0_SECRET
-- AUTH0_DOMAIN
-- AUTH0_CLIENT_ID
-- AUTH0_CLIENT_SECRET
-- APP_BASE_URL
-- ADMIN_EMAIL
-- Optional: AUTH0_AUDIENCE and AUTH0_SCOPE
-
-SonarQube variables are only needed where analysis runs: SONAR_TOKEN, SONAR_ORGANIZATION, and optionally SONAR_HOST_URL.
-
-Run production migrations against the production database before using the deployment. Use a secure shell or CI secret store for the real connection string; do not put it in Git.
-
-Windows PowerShell:
-
-~~~powershell
-$env:DATABASE_URL = "postgresql://production-placeholder"
-npx prisma migrate deploy
-npm run db:seed
-~~~
-
-macOS or Linux:
-
-~~~bash
-export DATABASE_URL="postgresql://production-placeholder"
-npx prisma migrate deploy
-npm run db:seed
-~~~
-
-The migrate deploy command applies committed migrations. The seed is idempotent, but run it only against the intended production database. Demo logins and passwords are provided separately by the author; they are not stored in this repository.
+Deployment is optional and is not part of this submission. The intended reviewer workflow is to run the app locally with the Quick start steps above.
 
 ## Troubleshooting
 
@@ -345,16 +311,38 @@ Auth0 requires an exact match. In Applications, Applications, your app, Settings
 ### Login loops or returning to the login page
 
 - Confirm AUTH0_DOMAIN, AUTH0_CLIENT_ID, AUTH0_CLIENT_SECRET, AUTH0_SECRET, and APP_BASE_URL are from the same environment.
-- Confirm the deployed origin is listed in Auth0 Allowed Logout URLs and Allowed Web Origins.
+- Confirm http://localhost:3000 is listed in Auth0 Allowed Logout URLs and Allowed Web Origins.
 - Sign out, clear cookies for localhost:3000 or the deployed domain, and try again.
 - Restart npm run dev after editing .env; a running process does not reliably reload changed environment values.
 - If the local database user is inactive, an administrator must reactivate it at /admin/users.
 
 ### Database connection errors with Neon
 
-Neon commonly provides both pooled and direct connection strings. The application runtime uses a pg connection pool through [src/lib/db.ts](src/lib/db.ts), so use Neon's pooled connection string for the running web app when available. It usually has a -pooler hostname and includes sslmode=require.
+For local runs, use the direct Neon connection string copied from **Connect** with **Connection pooling** turned off. The host must not contain -pooler. Put it in DATABASE_URL and use sslmode=verify-full at the end of the connection string. Never print or commit the real connection string.
 
-For Prisma migration commands, use the direct Neon connection string if the provider reports a pooled-connection, prepared-statement, or migration-connection error. Set DATABASE_URL to the direct value only for the migration command, run npx prisma migrate deploy or npx prisma migrate dev, then restore the runtime value. Never print or commit either real connection string.
+### Prisma client type errors
+
+Errors such as no exported member from @prisma/client mean the Prisma Client was not generated. Run:
+
+~~~bash
+npx prisma generate
+~~~
+
+npm install normally runs this automatically through the postinstall script.
+
+### SSL warning
+
+If a Node warning mentions sslmode, change sslmode=require to sslmode=verify-full at the end of DATABASE_URL.
+
+### Admin role
+
+If you logged in before ADMIN_EMAIL was set, that local user stays EMPLOYEE. Run:
+
+~~~bash
+npx prisma studio
+~~~
+
+Open the User table and change that user's role to ADMIN.
 
 ### Environment edits appear to have no effect
 
@@ -364,7 +352,7 @@ Stop and restart the development server after changing .env:
 npm run dev
 ~~~
 
-For Vercel, save the updated variable in project settings and redeploy; changing a variable does not retroactively change an already-built deployment.
+After changing an environment variable, save it and restart the application; a running process does not retroactively reload environment values.
 
 ## Design decisions and security
 
