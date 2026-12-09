@@ -4,6 +4,10 @@ This repository contains a full-stack IT helpdesk and ticket-management applicat
 
 The application is designed for per-user data: pages and APIs always use the authenticated server session and never trust a user ID or role sent by the browser.
 
+**Live demo:** [https://helpdesk-assessment.vercel.app/](https://helpdesk-assessment.vercel.app/)
+
+Demo logins are provided privately by the author in a separate document; this repository contains no credentials.
+
 ## What each role can do
 
 | Role | Main capabilities |
@@ -160,6 +164,16 @@ The application uses Auth0 Universal Login through the official server-side SDK.
 | Allowed Logout URLs | http://localhost:3000 |
 | Allowed Web Origins | http://localhost:3000 |
 
+### Deployed Auth0 URLs
+
+Add these deployed values next to the localhost values in the same Auth0 Application URIs fields, separated by commas.
+
+| Auth0 field | Deployed value |
+| --- | --- |
+| Allowed Callback URLs | https://helpdesk-assessment.vercel.app/auth/callback |
+| Allowed Logout URLs | https://helpdesk-assessment.vercel.app |
+| Allowed Web Origins | https://helpdesk-assessment.vercel.app |
+
 Auth0 compares callback URLs exactly. The protocol, port, path, and trailing slash must match.
 
 ### Generate AUTH0_SECRET
@@ -197,7 +211,7 @@ Copy the printed value into AUTH0_SECRET.
 
 ## User accounts and demo users
 
-The app has no registration page. Users are created in the Auth0 dashboard. If desired, self sign-up can also be disabled in Auth0 under **Authentication → Database → Username-Password-Authentication → Settings**.
+For the deployed demo, Sign up is enabled on the Auth0 login page. Every new account starts as EMPLOYEE and appears at /admin/users after its first login, where an admin assigns the role. The app has no registration page of its own, and in your own Auth0 tenant Sign Ups can optionally be disabled under **Authentication → Database → Username-Password-Authentication → Settings**.
 
 Each user must log in once before they appear in /admin/users. Only after that first login can the administrator set the user's application role.
 
@@ -220,6 +234,8 @@ These are example email addresses the reviewer should create themselves; no pass
 | agent@example.com | AGENT |
 | manager@example.com | MANAGER |
 | employee@example.com | EMPLOYEE |
+
+The deployed demo logins belong to the author's Auth0 tenant and work only on the deployed site, not on a local copy. For local testing, use the reviewer steps above with your own Auth0 tenant and users.
 
 ## Roles and permissions
 
@@ -298,15 +314,45 @@ npm run sonar
 
 The scanner configuration is in [sonar-project.properties](sonar-project.properties), and the evidence-summary template is [docs/SONARQUBE.md](docs/SONARQUBE.md). The token is not written to a file by these commands.
 
-## Deployment
+## Deployment (Vercel)
 
-Deployment is optional and is not part of this submission. The intended reviewer workflow is to run the app locally with the Quick start steps above.
+Deployment is optional for this submission; the app can still be reviewed locally with the Quick start steps above. The live demo is available at [https://helpdesk-assessment.vercel.app/](https://helpdesk-assessment.vercel.app/).
+
+To deploy on Vercel:
+
+1. Import the repository into Vercel.
+2. Open **Project Settings → Build and Development Settings**.
+3. Override the Build Command with:
+
+   ```text
+   npx prisma generate && next build
+   ```
+
+   This is required because the Prisma Client must be generated before the TypeScript check.
+4. Select Node.js 22.x.
+5. Add these environment variable names for **Production**, **Preview**, and **Development**:
+
+   - `DATABASE_URL`
+   - `AUTH0_DOMAIN`
+   - `AUTH0_CLIENT_ID`
+   - `AUTH0_CLIENT_SECRET`
+   - `AUTH0_SECRET`
+   - `APP_BASE_URL`
+   - `ADMIN_EMAIL`
+
+   Do not set `NODE_ENV` manually.
+6. Set `APP_BASE_URL` to the deployed origin without a trailing slash, for example `https://helpdesk-assessment.vercel.app`, and redeploy after changing it.
+7. Use the same Neon database. The direct Neon connection string described above works fine for Vercel.
 
 ## Troubleshooting
 
 ### Callback URL mismatch
 
 Auth0 requires an exact match. In Applications, Applications, your app, Settings, Application URIs, verify that the callback includes /auth/callback, uses the correct http or https, has the correct port, and has no accidental trailing slash. Verify that APP_BASE_URL uses the same origin. Save Auth0 changes and restart the app.
+
+### Callback mismatch on the live site
+
+A Callback URL mismatch on the live site means the deployed Auth0 URLs are missing. Add the deployed callback, logout, and web-origin values next to the localhost values in Auth0, separated by commas.
 
 ### Login loops or returning to the login page
 
@@ -315,6 +361,10 @@ Auth0 requires an exact match. In Applications, Applications, your app, Settings
 - Sign out, clear cookies for localhost:3000 or the deployed domain, and try again.
 - Restart npm run dev after editing .env; a running process does not reliably reload changed environment values.
 - If the local database user is inactive, an administrator must reactivate it at /admin/users.
+
+### Login redirects to localhost
+
+If the live site redirects to localhost, `APP_BASE_URL` was not updated to the deployed origin without a trailing slash, or the app was not redeployed after changing it.
 
 ### Database connection errors with Neon
 
@@ -329,6 +379,10 @@ npx prisma generate
 ~~~
 
 npm install normally runs this automatically through the postinstall script.
+
+### Vercel Prisma client type errors
+
+On Vercel, a `no exported member from @prisma/client` error means the Build Command override is missing. Set it to `npx prisma generate && next build` in **Project Settings → Build and Development Settings**, then redeploy.
 
 ### SSL warning
 
@@ -363,7 +417,7 @@ After changing an environment variable, save it and restart the application; a r
 - All foreign keys use onDelete: Restrict, so tickets, comments, and activity history cannot be silently removed with their related user or ticket.
 - Status changes, assignments, escalations, comments, and ticket creation write audit activity.
 - Internal notes are never returned to employees.
-- Self sign-up is disabled on purpose. An administrator creates Auth0 users and then assigns application roles in /admin/users.
+- For the deployed demo, Sign up is enabled on the Auth0 login page. New accounts start as EMPLOYEE and appear at /admin/users after their first login, where an admin assigns the application role. The app has no registration page of its own, and in your own Auth0 tenant Sign Ups can optionally be disabled under **Authentication → Database → Username-Password-Authentication → Settings**.
 
 ## Repository map
 
