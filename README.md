@@ -4,7 +4,7 @@ This repository contains a full-stack IT helpdesk and ticket-management applicat
 
 The application is designed for per-user data: pages and APIs always use the authenticated server session and never trust a user ID or role sent by the browser.
 
-**Live demo:** [https://helpdesk-assessment.vercel.app/](https://helpdesk-assessment.vercel.app/)
+**Live demo:** [https://helpdesk-assessment.vercel.app](https://helpdesk-assessment.vercel.app)
 
 Demo logins are provided privately by the author in a separate document; this repository contains no credentials.
 
@@ -56,14 +56,13 @@ Read the request flow and diagrams in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.m
 
 ## Quick start
 
-Replace <repository-url> with the repository URL supplied for the assessment:
+Clone this repository using the `git clone` command from your Git provider, then open a terminal in the cloned folder.
+
+Install the dependencies:
 
 ~~~bash
-git clone <repository-url>
 npm install
 ~~~
-
-Open a terminal in the cloned folder before running the remaining commands.
 
 Create the local environment file.
 
@@ -100,14 +99,6 @@ npx prisma generate
 npx prisma migrate deploy
 npm run db:seed
 ~~~
-
-Start the development server:
-
-~~~bash
-npm run dev
-~~~
-
-Open http://localhost:3000.
 
 The first migration is versioned at [prisma/migrations/20261208084958_init/migration.sql](prisma/migrations/20261208084958_init/migration.sql). For a later schema change, use:
 
@@ -209,6 +200,16 @@ Copy the printed value into AUTH0_SECRET.
 5. getCurrentUser() finds or creates the local user by Auth0 sub and reads the role from PostgreSQL.
 6. /auth/logout clears the session and returns to APP_BASE_URL.
 
+## Run the app
+
+After completing the Auth0 setup above, start the development server:
+
+~~~bash
+npm run dev
+~~~
+
+Open http://localhost:3000.
+
 ## User accounts and demo users
 
 For the deployed demo, Sign up is enabled on the Auth0 login page. Every new account starts as EMPLOYEE and appears at /admin/users after its first login, where an admin assigns the role. The app has no registration page of its own, and in your own Auth0 tenant Sign Ups can optionally be disabled under **Authentication → Database → Username-Password-Authentication → Settings**.
@@ -224,7 +225,7 @@ Each user must log in once before they appear in /admin/users. Only after that f
 5. Log in as the admin, open /admin/users, and assign the AGENT, MANAGER, and EMPLOYEE roles.
 6. Restart nothing. The roles apply on the next request.
 
-For every other first login, the application creates a local database user as EMPLOYEE. The user whose email exactly matches ADMIN_EMAIL is created as ADMIN. Existing local roles are not replaced on every login.
+For local reviewer setup, the first login whose email exactly matches ADMIN_EMAIL is created as ADMIN; every other first login creates a local database user as EMPLOYEE. Existing local roles are not replaced on every login. On the deployed demo, new accounts start as EMPLOYEE and an admin assigns roles in /admin/users.
 
 These are example email addresses the reviewer should create themselves; no passwords are documented here:
 
@@ -316,7 +317,7 @@ The scanner configuration is in [sonar-project.properties](sonar-project.propert
 
 ## Deployment (Vercel)
 
-Deployment is optional for this submission; the app can still be reviewed locally with the Quick start steps above. The live demo is available at [https://helpdesk-assessment.vercel.app/](https://helpdesk-assessment.vercel.app/).
+Deployment is optional for this submission; the app can still be reviewed locally with the Quick start steps above. The live demo is available at [https://helpdesk-assessment.vercel.app](https://helpdesk-assessment.vercel.app).
 
 To deploy on Vercel:
 

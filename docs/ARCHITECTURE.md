@@ -46,7 +46,8 @@ The application uses the official `@auth0/nextjs-auth0` App Router SDK with a se
 - The client secret, session secret, and database connection string are server-only environment variables.
 - Server code reads the session with `auth0.getSession()` and maps the Auth0 `sub` to the local `User.auth0Id`.
 - Roles are stored only in PostgreSQL. Auth0 profile data and client request bodies cannot choose a role.
-- The first account whose email matches `ADMIN_EMAIL` is created as `ADMIN`; all other new users start as `EMPLOYEE`. Later role changes happen through the admin UI and database-backed API.
+- For the deployed demo, Sign up is enabled on the Auth0 login page. New accounts start as `EMPLOYEE` and appear at `/admin/users` after their first login, where an admin assigns roles. The app has no registration page of its own. In your own Auth0 tenant, Sign Ups can optionally be disabled under **Authentication → Database → Username-Password-Authentication → Settings**.
+- In a local reviewer setup, the first account whose email matches `ADMIN_EMAIL` is created as `ADMIN`; all other new users start as `EMPLOYEE`. On the deployed demo, new accounts start as `EMPLOYEE` and later role changes happen through the admin UI and database-backed API.
 
 The exact local Auth0 URLs are:
 
